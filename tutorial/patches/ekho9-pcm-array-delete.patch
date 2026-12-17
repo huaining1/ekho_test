@@ -1,0 +1,20 @@
+--- a/src/phonetic_symbol.h
++++ b/src/phonetic_symbol.h
+@@ -63,7 +63,7 @@
+         }*/
+ 
+         if (mPcm) {
+-          delete mPcm;
++          delete[] mPcm;
+           mPcm = 0;
+         }
+       };
+@@ -74,7 +74,7 @@
+ 
+       void setPcm(char* pcm, const int size) {
+         if (mPcm) {
+-          delete mPcm;
++          delete[] mPcm;
+         }
+         mPcm = pcm;
+         mSize = size;

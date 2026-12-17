@@ -1,0 +1,18 @@
+--- a/src/phonetic_symbol.cpp
++++ b/src/phonetic_symbol.cpp
+@@ -98,8 +98,14 @@
+       SF_INFO sfinfo;
+       memset(&sfinfo, 0, sizeof(SF_INFO));
+       int fd = fileno(gsmfile);
+-      SNDFILE *sndfile = sf_open_fd(fd, SFM_READ, &sfinfo, 1);
++      // gsmfile owns fd; libsndfile must not close the borrowed descriptor.
++      SNDFILE *sndfile = sf_open_fd(fd, SFM_READ, &sfinfo, SF_FALSE);
+       readSndfile(sndfile, sfinfo);
++      if (sndfile) {
++        sf_close(sndfile);
++      }
++      // Release the FILE and its descriptor after libsndfile is finished.
++      fclose(gsmfile);
+       remove(tmpFilePath.c_str());
+ 
+ #ifdef DEBUG_ANDROID

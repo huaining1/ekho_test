@@ -1,0 +1,13 @@
+# Build artifacts & downloaded third-party source trees
+build/
+src/
+stage/
+runtime/
+board-ultra-root/
+
+# Compiled binaries
+pe20_amp
+
+# Intermediate/legacy tarballs (keep the active release archive tracked)
+*.tar.gz
+!ekho-board-zh-en-ultra.tar.gz
