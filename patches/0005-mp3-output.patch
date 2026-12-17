@@ -1,0 +1,86 @@
+Subject: Make MP3 output safe and compatible with the board's mplay
+
+- Temporary WAV name includes the PID, and the file is unlinked right after
+  opening, so nothing is left in /tmp even if encoding fails.
+- Encode mono input as MONO CBR without a Xing/VBR header.
+- Pad trailing silence so every file lasts at least 1.25 s; ctmediasrv only
+  starts output after 1 s of audio is buffered.
+
+--- a/src/audio.cpp
++++ b/src/audio.cpp
+@@ -27,6 +27,7 @@
+ #include <pthread.h>
+ #include <fstream>
+ #include <sys/stat.h>
++#include <unistd.h>
+ #include "audio.h"
+ #include "ekho_impl.h"
+ 
+@@ -458,7 +459,7 @@
+ 
+   static int count = 0;
+   count++;
+-  tempFilePath.append(to_string(count));
++  tempFilePath.append(to_string(getpid()) + "_" + to_string(count));
+ 
+   return tempFilePath;
+ }
+@@ -659,6 +660,7 @@
+     cerr << "Could not open sound file " << tmp_wav << endl;
+     return -1;
+   }
++  remove(tmp_wav.c_str());
+   musicin = (FILE *)gs_pSndFileIn;
+ 
+   /* initialize libmp3lame */
+@@ -674,6 +676,10 @@
+   }
+ 
+   (void)lame_set_in_samplerate(gf, gs_wfInfo.samplerate);
++  if (gs_wfInfo.channels == 1) {
++    (void)lame_set_mode(gf, MONO);
++  }
++  (void)lame_set_bWriteVbrTag(gf, 0);
+   if (lame_init_params(gf) < 0) {
+     cerr << "fatal error during initialization" << endl;
+     lame_close(gf);
+@@ -757,14 +763,24 @@
+     }
+   } while (samples_read > 0);
+ 
+-  /* Add some blank to the end of mp3 file.
+-   * This can avoid some wave missing
++  /* Add trailing silence to avoid tail clipping and ensure total duration >= 1.25s
++   * for players with a 1s start-play cache threshold (e.g. ctmediasrv).
+    */
+   memset(Buffer, 0, sizeof(Buffer));
+-  /* 500 is a experience number, try a better one */
+-  imp3 = lame_encode_buffer_int(gf, Buffer[0], Buffer[1], BUFFER_SIZE,
+-                                mp3buffer, sizeof(mp3buffer));
+-  fwrite(mp3buffer, 1, imp3, outf);
++  sf_count_t min_frames = (sf_count_t)((long long)gs_wfInfo.samplerate * 5 / 4);
++  sf_count_t pad_samples = BUFFER_SIZE;
++  if (gs_wfInfo.frames + pad_samples < min_frames) {
++    pad_samples = min_frames - gs_wfInfo.frames;
++  }
++  while (pad_samples > 0) {
++    int chunk = pad_samples > BUFFER_SIZE ? BUFFER_SIZE : (int)pad_samples;
++    imp3 = lame_encode_buffer_int(gf, Buffer[0], Buffer[1], chunk,
++                                  mp3buffer, sizeof(mp3buffer));
++    if (imp3 > 0) {
++      fwrite(mp3buffer, 1, imp3, outf);
++    }
++    pad_samples -= chunk;
++  }
+ 
+   imp3 = lame_encode_flush(
+       gf, mp3buffer, sizeof(mp3buffer)); /* may return one more mp3 frame */
+@@ -790,7 +806,7 @@
+   }
+   lame_close(gf);
+ 
+-  // remove(tmp_wav.c_str());
++  remove(tmp_wav.c_str());
+ 
+   if (EkhoImpl::mDebug) {
+     cerr << "Finish writing MP3 file " << filename << endl;

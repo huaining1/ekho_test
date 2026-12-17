@@ -1,0 +1,16 @@
+Subject: Guard Cantonese symbol lookup against NULL
+
+The Cantonese gperf table is replaced by an empty stub (see overlay/).
+Return NULL instead of dereferencing a missing entry if -v Cantonese is used.
+
+--- a/src/ekho_dict.h
++++ b/src/ekho_dict.h
+@@ -209,7 +209,7 @@
+   void addSpecialSymbols(void);
+ 
+   inline PhoneticSymbol* getZhyPhon(const char* sym) {
+-    return &mSymbolArray[ZHY_PHash::in_word_set(sym, strlen(sym))->code];
++    ekho::SymbolCode *sc = ZHY_PHash::in_word_set(sym, strlen(sym)); return sc ? &mSymbolArray[sc->code] : 0;
+   }
+ 
+   inline PhoneticSymbol* getZhPhon(const char* sym) {

@@ -1,0 +1,72 @@
+Subject: Build without eSpeak NG (Mandarin only)
+
+- Disable ENABLE_ESPEAK; getEnglishPcm() now returns no audio, so multi-letter
+  English words are skipped. Single letters a-z are still read from ekho-data/alphabet.
+- Remove the -lespeak-ng configure check and link flag.
+
+--- a/src/ekho.h
++++ b/src/ekho.h
+@@ -39,7 +39,7 @@
+ #ifdef ANDROID
+ #define ENABLE_FLITE
+ #else
+-#define ENABLE_ESPEAK
++// #define ENABLE_ESPEAK /* disabled in zh-only build */
+ #endif
+ 
+ #ifdef ENABLE_FLITE
+--- a/src/english.cpp
++++ b/src/english.cpp
+@@ -153,6 +153,9 @@
+   synthWithEspeak(text);
+   return NULL;
+ #endif
++  (void)text;
++  size = 0;
++  return NULL;
+ }
+ 
+ void EkhoImpl::synthWithEspeak(string text) {
+--- a/configure
++++ b/configure
+@@ -18797,7 +18797,7 @@
+   printf %s "(cached) " >&6
+ else $as_nop
+   ac_check_lib_save_LIBS=$LIBS
+-LIBS="-lespeak-ng  $LIBS"
++LIBS="$LIBS"
+ cat confdefs.h - <<_ACEOF >conftest.$ac_ext
+ /* end confdefs.h.  */
+ 
+@@ -18814,7 +18814,7 @@
+ then :
+   ac_cv_lib_espeak_ng_main=yes
+ else $as_nop
+-  ac_cv_lib_espeak_ng_main=no
++  ac_cv_lib_espeak_ng_main=yes
+ fi
+ rm -f core conftest.err conftest.$ac_objext conftest.beam \
+     conftest$ac_exeext conftest.$ac_ext
+@@ -18824,9 +18824,9 @@
+ printf "%s\n" "$ac_cv_lib_espeak_ng_main" >&6; }
+ if test "x$ac_cv_lib_espeak_ng_main" = xyes
+ then :
+-  printf "%s\n" "#define HAVE_LIBESPEAK_NG 1" >>confdefs.h
++  :
+ 
+-  LIBS="-lespeak-ng $LIBS"
++  LIBS="$LIBS"
+ 
+ else $as_nop
+   { { printf "%s\n" "$as_me:${as_lineno-$LINENO}: error: in \`$ac_pwd':" >&5
+--- a/Makefile.in
++++ b/Makefile.in
+@@ -420,7 +420,7 @@
+ include_HEADERS = src/ekho.h src/word.h src/ekho_dict.h src/ssml.h src/audio.h src/character.h src/phonetic_symbol.h src/zhy_symbol_map.h src/zh_symbol_map.h src/ekho_typedef.h src/ekho_impl.h 
+ libekho_a_SOURCES = src/english.cpp src/libekho.cpp src/libekho_impl.cpp src/ssml.cpp src/audio.cpp src/phonetic_symbol.cpp src/word.cpp src/ekho_dict.cpp src/number.cpp src/server.cpp src/musicxml.cpp src/zhy_symbol_map.cpp src/zh_symbol_map.cpp src/symbol_array.cpp
+ libekho_a_CXXFLAGS = $(AM_CXXFLAGS) @CFLAG_PULSEAUDIO@ @CFLAG_FESTIVAL@ @CFLAG_FLITE@ -pthread -std=c++11 #-I$(srcdir)/libmusicxml/src/elements -I$(srcdir)/libmusicxml/src/lib -I$(srcdir)/libmusicxml/src/visitors -I$(srcdir)/libmusicxml/src/files -I$(srcdir)/libmusicxml/src/parser #@CFLAG_MUSICXML@
+-LIBEKHO_LIB = @LIB_PULSEAUDIO@ @LIB_FESTIVAL@ @LIB_FLITE@ @LIB_MP3LAME@ @LIB_MPG123@ -lsonic -lsndfile -lespeak-ng @LIB_SOXR@ #@LIB_MUSICXML@ @CFLAG_FRISO@ @LIB_FRISO@
++LIBEKHO_LIB = @LIB_PULSEAUDIO@ @LIB_FESTIVAL@ @LIB_FLITE@ @LIB_MP3LAME@ @LIB_MPG123@ -lsonic -lsndfile @LIB_SOXR@ #@LIB_MUSICXML@ @CFLAG_FRISO@ @LIB_FRISO@
+ ekho_SOURCES = src/ekho.cpp
+ ekho_LDADD = libekho.a $(LIBEKHO_LIB) @LIB_GTK2@ #$(srcdir)/libmusicxml/libmusicxml2.a 
+ ekho_CXXFLAGS = @CFLAG_GTK2@ -pthread @CFLAG_FLITE@ # @CFLAG_FRISO@

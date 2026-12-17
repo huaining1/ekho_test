@@ -1,3 +1,5 @@
+Subject: Use delete[] for PCM buffers allocated with new[]
+
 --- a/src/phonetic_symbol.h
 +++ b/src/phonetic_symbol.h
 @@ -63,7 +63,7 @@

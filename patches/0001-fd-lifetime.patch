@@ -1,3 +1,8 @@
+Subject: Close per-syllable sound files after reading
+
+PhoneticSymbol::getPcm() opened each syllable with sf_open_fd() but never
+closed it, leaking one file descriptor per syllable on long texts.
+
 --- a/src/phonetic_symbol.cpp
 +++ b/src/phonetic_symbol.cpp
 @@ -98,8 +98,14 @@
